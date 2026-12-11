@@ -10,8 +10,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 # anything at runtime, so it's only attack surface (and a frequent Trivy finding).
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
  && python -m pip uninstall -y pip
-# Run as an unprivileged user
-RUN useradd --system --uid 10001 --no-create-home appuser
+# Run as an unprivileged user, with one writable directory for the default SQLite database
+# (compose overrides this with Postgres; /srv itself stays root-owned and read-only to the app).
+RUN useradd --system --uid 10001 --no-create-home appuser \
+ && mkdir -p /srv/data && chown appuser /srv/data
+ENV HONEYWATCH_DATABASE_URL=sqlite:////srv/data/honeywatch.db
 WORKDIR /srv
 COPY --from=builder /install /usr/local
 COPY app ./app
