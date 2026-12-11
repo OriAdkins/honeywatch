@@ -17,7 +17,7 @@
 - `app/services/recommendations.py` – turns stats + alerts into hardening advice.
 - `app/services/classification.py` – labels each event with an attack type for the dashboard.
 - `collector/ship_cowrie.py` – runs on the honeypot host; tails Cowrie's JSON log and posts batches to the ingest API.
-- `scripts/seed_demo.py` – synthetic data so the site always has something to show (`demo_mode` labels it clearly).
+- `app/services/demo.py` – synthetic data so the site always has something to show (`demo_mode` labels it clearly). Seeded once via `scripts/seed_demo.py`, or hourly with `demo_autoseed` on throwaway demo hosts.
 
 ## Roadmap
 1. ✅ API, detection, recommendations, static dashboard, Docker, CI

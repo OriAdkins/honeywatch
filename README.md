@@ -44,8 +44,11 @@ curl -X POST localhost:8000/api/v1/events -H "X-API-Key: $HONEYWATCH_INGEST_API_
 ```
 
 ## Deploy publicly
-See [docs/DEPLOY.md](docs/DEPLOY.md): dashboard behind Caddy (automatic HTTPS) plus a separate
-Cowrie honeypot VPS running [collector/ship_cowrie.py](collector/ship_cowrie.py).
+- **Demo (synthetic data, free):** one-click Render Blueprint in [render.yaml](render.yaml).
+- **Live:** dashboard behind Caddy (automatic HTTPS) plus a separate Cowrie honeypot VPS running
+  [collector/ship_cowrie.py](collector/ship_cowrie.py).
+
+Both are covered step by step in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Docs
 - [Deployment guide](docs/DEPLOY.md)

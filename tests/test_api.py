@@ -1,5 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
+from fastapi.testclient import TestClient
+
 from app.config import Settings, get_settings
 from app.security import mask_ip
 from tests.conftest import API_KEY
@@ -130,3 +132,40 @@ def test_rate_limit_returns_429(client):
 def test_mask_ip():
     assert mask_ip("203.0.113.7") == "203.0.x.x"
     assert mask_ip("2001:db8::1") == "2001:0db8::x"
+
+
+def test_demo_reseed_replaces_everything_with_fresh_data():
+    from sqlalchemy import create_engine, func, select
+    from sqlalchemy.orm import Session
+
+    from app.db import Base
+    from app.models import Event, as_utc
+    from app.services.demo import reseed
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add(Event(ts=datetime(2020, 1, 1, tzinfo=UTC), src_ip="192.0.2.1", service="ssh"))
+        db.commit()
+        reseed(db, count=100)
+        reseed(db, count=100)  # idempotent: still one batch, not two
+        assert db.scalar(select(func.count()).select_from(Event)) == 180  # 100 + 80-event burst
+        oldest = as_utc(db.scalar(select(func.min(Event.ts))))
+        assert datetime.now(UTC) - oldest < timedelta(hours=24)
+
+
+def test_demo_autoseed_refuses_to_run_unlabelled(monkeypatch):
+    import pytest
+
+    from app.main import create_app
+
+    get_settings.cache_clear()
+    monkeypatch.setenv("HONEYWATCH_DEMO_AUTOSEED", "true")
+    monkeypatch.setenv("HONEYWATCH_DEMO_MODE", "false")
+    monkeypatch.setenv("HONEYWATCH_DATABASE_URL", "sqlite://")
+    try:
+        with pytest.raises(RuntimeError, match="requires HONEYWATCH_DEMO_MODE"):
+            with TestClient(create_app()):
+                pass
+    finally:
+        get_settings.cache_clear()

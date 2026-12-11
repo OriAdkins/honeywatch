@@ -1,23 +1,56 @@
-from contextlib import asynccontextmanager
+import asyncio
+import logging
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session
 
 from app import models  # noqa: F401  (register tables)
 from app.config import get_settings
 from app.db import Base, get_engine
 from app.routes import events, stats
 from app.security import SecurityHeadersMiddleware
+from app.services.demo import reseed
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+
+log = logging.getLogger("honeywatch")
+DEMO_RESEED_INTERVAL = 3600
+
+
+def _reseed_demo() -> None:
+    with Session(get_engine()) as db:
+        reseed(db)
+
+
+async def _keep_demo_fresh() -> None:
+    while True:
+        await asyncio.sleep(DEMO_RESEED_INTERVAL)
+        try:
+            await asyncio.to_thread(_reseed_demo)
+        except Exception:
+            log.exception("demo reseed failed")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Fine for a small project; switch to Alembic migrations once the schema starts changing.
     Base.metadata.create_all(get_engine())
+    settings = get_settings()
+    task = None
+    if settings.demo_autoseed:
+        if not settings.demo_mode:
+            raise RuntimeError("HONEYWATCH_DEMO_AUTOSEED requires HONEYWATCH_DEMO_MODE=true")
+        await asyncio.to_thread(_reseed_demo)  # data is ready before the first request
+        task = asyncio.create_task(_keep_demo_fresh())
     yield
+    if task:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 def create_app() -> FastAPI:

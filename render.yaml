@@ -1,0 +1,29 @@
+# Render Blueprint for the public DEMO (synthetic data only). See docs/DEPLOY.md, "Public demo".
+# Render dashboard -> New -> Blueprint -> pick this repo. Free plan: sleeps after 15 min idle.
+services:
+  - type: web
+    name: honeywatch-demo
+    runtime: docker
+    plan: free
+    branch: master
+    autoDeploy: true            # redeploy on every push to master
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT               # tell Render which port the Dockerfile's uvicorn listens on
+        value: "8000"
+      - key: HONEYWATCH_ENVIRONMENT
+        value: prod
+      - key: HONEYWATCH_DEMO_MODE
+        value: "true"
+      - key: HONEYWATCH_DEMO_AUTOSEED
+        value: "true"
+      # Throwaway SQLite in /tmp: the container user can write there, and demo data is
+      # regenerated on every start anyway. No ingest key is set, so ingestion stays disabled.
+      - key: HONEYWATCH_DATABASE_URL
+        value: sqlite:////tmp/honeywatch.db
+      # Only Render's proxy can reach the container, so trust its X-Forwarded-For for rate limits.
+      # Worst case a visitor spoofs the header to dodge the limit; acceptable for a read-only demo.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: HONEYWATCH_PUBLIC_RATE_LIMIT_PER_MINUTE
+        value: "120"

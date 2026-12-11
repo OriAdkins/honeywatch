@@ -1,5 +1,25 @@
 # Deploying HoneyWatch publicly
 
+## Public demo (free, about 10 minutes)
+
+A demo-only deployment on Render's free tier, built from this repo by [render.yaml](../render.yaml).
+It shows synthetic data (clearly labelled **DEMO DATA**), regenerated every hour so the 24h charts
+stay current. Ingestion is disabled, so nobody can write to it.
+
+1. Sign in at <https://render.com> with GitHub.
+2. **New → Blueprint**, select the `honeywatch` repo, and click **Apply**.
+3. Wait for the first build (about 3–5 min), then open `https://honeywatch-demo.onrender.com`
+   (Render shows the exact URL; it may add a suffix if the name is taken).
+
+Every push to `master` redeploys automatically. On the free plan the service sleeps after 15
+minutes without visitors, and the next visit takes 30–60s to wake it.
+
+The rest of this guide is the full setup with a real honeypot.
+
+---
+
+## Full deployment with live data
+
 Two machines, kept separate on purpose (see [THREAT_MODEL.md](THREAT_MODEL.md)):
 
 ```
