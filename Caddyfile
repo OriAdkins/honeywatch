@@ -1,0 +1,6 @@
+# Automatic HTTPS via Let's Encrypt for the domain in HONEYWATCH_DOMAIN.
+# Use "localhost" to try the stack locally (Caddy issues a self-signed cert).
+{$HONEYWATCH_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:8000
+}

@@ -1,0 +1,32 @@
+# Install on the honeypot host:
+#   sudo cp honeywatch-shipper.service /etc/systemd/system/
+#   sudo install -m 600 /dev/null /etc/honeywatch-shipper.env   # then add the two variables below
+#   sudo systemctl daemon-reload && sudo systemctl enable --now honeywatch-shipper
+#   journalctl -u honeywatch-shipper -f
+#
+# /etc/honeywatch-shipper.env:
+#   HONEYWATCH_URL=https://your-domain.example
+#   HONEYWATCH_INGEST_API_KEY=<same key as the dashboard's .env>
+
+[Unit]
+Description=Ship Cowrie events to HoneyWatch
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cowrie
+EnvironmentFile=/etc/honeywatch-shipper.env
+ExecStart=/usr/bin/python3 /opt/honeywatch/ship_cowrie.py \
+    --log /home/cowrie/cowrie/var/log/cowrie/cowrie.json \
+    --state /var/lib/honeywatch-shipper/state.json \
+    --geoip-db /opt/honeywatch/GeoLite2-Country.mmdb
+StateDirectory=honeywatch-shipper
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

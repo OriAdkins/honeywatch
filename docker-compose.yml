@@ -4,14 +4,39 @@ services:
     env_file: .env
     environment:
       HONEYWATCH_DATABASE_URL: postgresql+psycopg://honeywatch:${POSTGRES_PASSWORD}@db:5432/honeywatch
-    ports:
-      - "127.0.0.1:8000:8000"   # bind to localhost only; put a TLS reverse proxy in front for the internet
+      # Trust X-Forwarded-For from any peer. Safe only because the api publishes no ports: the
+      # sole thing that can reach it is Caddy, which overwrites the header with the real client IP.
+      FORWARDED_ALLOW_IPS: "*"
+    expose:
+      - "8000"
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      HONEYWATCH_DOMAIN: ${HONEYWATCH_DOMAIN:?set HONEYWATCH_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data      # TLS certificates; keep across restarts to avoid Let's Encrypt rate limits
+      - caddy_config:/config
+    tmpfs:
+      - /tmp
+    depends_on:
+      - api
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
 
   db:
@@ -31,3 +56,5 @@ services:
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

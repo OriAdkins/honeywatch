@@ -15,6 +15,8 @@
 
 - `app/services/detection.py` – pure functions, no I/O, unit-tested.
 - `app/services/recommendations.py` – turns stats + alerts into hardening advice.
+- `app/services/classification.py` – labels each event with an attack type for the dashboard.
+- `collector/ship_cowrie.py` – runs on the honeypot host; tails Cowrie's JSON log and posts batches to the ingest API.
 - `scripts/seed_demo.py` – synthetic data so the site always has something to show (`demo_mode` labels it clearly).
 
 ## Roadmap

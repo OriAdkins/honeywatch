@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
@@ -15,6 +16,7 @@ from app.schemas import (
     TimelinePoint,
 )
 from app.security import mask_ip, rate_limit
+from app.services.classification import classify
 from app.services.detection import detect
 from app.services.recommendations import recommend
 
@@ -53,6 +55,41 @@ def top_usernames(limit: int = Query(10, ge=1, le=50), db: Session = Depends(get
         .limit(limit)
     )
     return [CountItem(value=u, count=n) for u, n in db.execute(stmt).all()]
+
+
+@router.get("/attack-types", response_model=list[CountItem])
+def attack_types(limit: int = Query(10, ge=1, le=50), db: Session = Depends(get_db)):
+    # Group in SQL first so classification runs once per distinct (service, path) shape.
+    rows = db.execute(
+        select(Event.service, Event.path, Event.username.is_not(None), func.count()).group_by(
+            Event.service, Event.path, Event.username.is_not(None)
+        )
+    ).all()
+    counts: Counter[str] = Counter()
+    for service, path, has_user, n in rows:
+        counts[classify(service, path, "" if has_user else None)] += n
+    return [CountItem(value=v, count=n) for v, n in counts.most_common(limit)]
+
+
+@router.get("/top-countries", response_model=list[CountItem])
+def top_countries(limit: int = Query(10, ge=1, le=50), db: Session = Depends(get_db)):
+    stmt = (
+        select(Event.country, func.count())
+        .where(Event.country.is_not(None))
+        .group_by(Event.country)
+        .order_by(func.count().desc())
+        .limit(limit)
+    )
+    return [CountItem(value=c, count=n) for c, n in db.execute(stmt).all()]
+
+
+@router.get("/top-sources", response_model=list[CountItem])
+def top_sources(limit: int = Query(10, ge=1, le=50), db: Session = Depends(get_db)):
+    # Aggregate after masking so the public view ranks networks, never individual addresses.
+    counts: Counter[str] = Counter()
+    for ip, n in db.execute(select(Event.src_ip, func.count()).group_by(Event.src_ip)):
+        counts[mask_ip(ip)] += n
+    return [CountItem(value=v, count=n) for v, n in counts.most_common(limit)]
 
 
 @router.get("/timeline", response_model=list[TimelinePoint])

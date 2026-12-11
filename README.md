@@ -27,8 +27,8 @@ Open http://localhost:8000 (API docs at /docs in dev).
 
 ## Run with Docker
 ```bash
-cp .env.example .env        # then edit the secrets
-docker compose up --build
+cp .env.example .env        # then edit the secrets; HONEYWATCH_DOMAIN=localhost for local use
+docker compose up --build   # https://localhost (self-signed cert)
 ```
 
 ## Tests
@@ -43,6 +43,11 @@ curl -X POST localhost:8000/api/v1/events -H "X-API-Key: $HONEYWATCH_INGEST_API_
   -d '{"events":[{"ts":"2026-01-01T00:00:00Z","src_ip":"203.0.113.9","service":"ssh","username":"root","password":"toor"}]}'
 ```
 
+## Deploy publicly
+See [docs/DEPLOY.md](docs/DEPLOY.md): dashboard behind Caddy (automatic HTTPS) plus a separate
+Cowrie honeypot VPS running [collector/ship_cowrie.py](collector/ship_cowrie.py).
+
 ## Docs
+- [Deployment guide](docs/DEPLOY.md)
 - [Architecture & roadmap](docs/ARCHITECTURE.md)
 - [Threat model](docs/THREAT_MODEL.md)

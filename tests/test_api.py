@@ -81,7 +81,7 @@ def test_public_api_never_exposes_passwords_or_full_ips(client):
     client.post("/api/v1/events", json={"events": events}, headers=HEADERS)
     body = " ".join(
         client.get(f"/api/v1/stats/{p}").text
-        for p in ("summary", "top-usernames", "alerts", "timeline")
+        for p in ("summary", "top-usernames", "alerts", "timeline", "top-sources")
     )
     assert "123456" not in body
     assert "203.0.113.7" not in body
@@ -95,6 +95,26 @@ def test_alerts_and_recommendations_flow(client):
     assert alerts[0]["rule"] == "brute_force" and alerts[0]["attack_technique"] == "T1110.001"
     titles = [r["title"] for r in client.get("/api/v1/stats/recommendations").json()]
     assert "Disable direct root SSH login" in titles
+
+
+def test_breakdowns_rank_types_countries_and_masked_sources(client):
+    events = [
+        ev(country="CN"),
+        ev(country="CN", src_ip="203.0.200.9"),
+        ev(service="http", username=None, password=None, path="/wp-login.php", country="US"),
+        ev(service="http", username=None, password=None, path="/.env", src_ip="198.51.100.1"),
+    ]
+    client.post("/api/v1/events", json={"events": events}, headers=HEADERS)
+    types = client.get("/api/v1/stats/attack-types").json()
+    assert types[0] == {"value": "SSH login attempt", "count": 2}
+    assert {t["value"] for t in types[1:]} == {"WordPress probe", "Secrets / config exposure"}
+    assert client.get("/api/v1/stats/top-countries").json() == [
+        {"value": "CN", "count": 2},
+        {"value": "US", "count": 1},
+    ]
+    sources = client.get("/api/v1/stats/top-sources").json()
+    # Two different IPs in 203.0/16 collapse into one masked network.
+    assert sources == [{"value": "203.0.x.x", "count": 3}, {"value": "198.51.x.x", "count": 1}]
 
 
 def test_timeline_has_24_buckets(client):

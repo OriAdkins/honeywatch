@@ -13,8 +13,16 @@
   </header>
   <main>
     <section class="cards" id="cards"></section>
-    <section><h2>Attacks per hour (last 24h)</h2><div id="timeline" class="bars" role="img" aria-label="Hourly attack counts"></div></section>
-    <section><h2>Top usernames tried</h2><ol id="usernames"></ol></section>
+    <section class="cards" id="highlights"></section>
+    <section><h2>Attacks per hour (last 24h)</h2>
+      <div class="chart"><div id="timeline" class="bars" role="img" aria-label="Hourly attack counts"></div><div id="timeline-hours" class="hours" aria-hidden="true"></div></div>
+    </section>
+    <div class="panels">
+      <section><h2>Attack types</h2><ol id="attack-types" class="rank"></ol></section>
+      <section><h2>Top usernames tried</h2><ol id="usernames" class="rank"></ol></section>
+      <section><h2>Top source countries</h2><ol id="countries" class="rank"></ol></section>
+      <section><h2>Top source networks</h2><ol id="sources" class="rank"></ol></section>
+    </div>
     <section><h2>Detections</h2><table id="alerts"><thead><tr><th>Severity</th><th>Rule</th><th>ATT&amp;CK</th><th>Source</th><th>Events</th><th>Detail</th></tr></thead><tbody></tbody></table></section>
     <section><h2>Recommendations</h2><ul id="recs"></ul></section>
   </main>
