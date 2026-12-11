@@ -15,4 +15,5 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]                         # so bare `pytest` (as in CI) can import app/
 addopts = "-q"
